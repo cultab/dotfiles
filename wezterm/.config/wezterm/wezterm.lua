@@ -167,6 +167,8 @@ local GHhash = function(str)
 	-- https://gist.github.com/scheler/26a942d34fb5576a68c111b05ac3fabe
 	-- also try https://github.com/lancelijade/qqwry.lua/blob/master/crc32.lua
 
+	-- keep only ASCII so spinner/icon glyphs in titles don't change the color
+	str = str:gsub("[\128-\255]", ""):match("^%s*(.-)%s*$")
 	-- HACK: truncated just enough so cursor's animated titles stops being annoying
 	str = wezterm.truncate_right(str, 26)
 	local h = 5381
