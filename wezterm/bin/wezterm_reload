@@ -3,7 +3,7 @@
 WATCH_PATH="$HOME/dotfiles/wezterm/.config/wezterm"
 # HACK: inotifywait does not work nice with symlinks so watching ~/.config itself fails
 # maybe move wezterm intenal to dot/wez
-WATCH_PATH2="$HOME/dotfiles/work/.config/wezterm"
+WATCH_PATH2="$HOME/work-dotfiles/wezterm/.config/wezterm"
 DEST_PATH="/mnt/c/Users/$USER/.config/wezterm/"
 
 inotifywait -r -m "$WATCH_PATH" "$WATCH_PATH2" 2> /dev/null | while read -r dir event file; do
