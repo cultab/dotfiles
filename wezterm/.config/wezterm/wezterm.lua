@@ -54,7 +54,7 @@ local hosts = {
 		},
 		font = "Iosevka Term",
 	},
-	["bakatsandr1"] = {
+	["bakatsandr1.bts.ion.nokia.net"] = {
 		name = "devpc",
 		icon = wezterm.nerdfonts.linux_ubuntu,
 	},
@@ -89,11 +89,6 @@ config.ssh_domains = {
 		name = "vps",
 		remote_address = "vps",
 	},
-	{
-		name = "devpc",
-		remote_address = "devpc",
-		local_echo_threshold_ms = 200,
-	},
 }
 
 config.term = "xterm"
@@ -108,9 +103,12 @@ config.term = "xterm"
 -- font = "Monocraft"
 config = require("fonts").set_font(config, host.font)
 
--- config.enable_tab_bar = true
+config.enable_tab_bar = true
 config.enable_wayland = true
+-- config.window_background_opacity = 0.4
+-- config.wayland_window_background_blur = true
 config.use_fancy_tab_bar = false
+-- config.window_decorations = "INTEGRATED_BUTTONS | TITLE | RESIZE"
 config.window_decorations = "NONE"
 config.window_padding = {
 	left = 0,
@@ -254,28 +252,31 @@ wezterm.on("update-status", function(window, pane)
 	for idx, tab in ipairs(tabs) do
 		local tab_name = utils.get_tab_name(tab)
 
-		-- +5 is the rendering around the name: a separator/space on each side
-		-- plus "N: " (the idx shouldn't increase past 9 lol)
+		-- +2 is the separator/space on each side of "N: name"
 		-- column_width, not #: tab names can hold wide/multi-byte glyphs
-		mid_width = mid_width + wezterm.column_width(tab_name) + 5
+		mid_width = mid_width + wezterm.column_width(idx .. ": " .. tab_name) + 2
 	end
 
 	-- wezterm.log_info("a: ", wezterm.column_width(pretty_host))
 	-- wezterm.log_info("b: ", wezterm.column_width(workspace))
 	local tab_width = window:active_tab():get_size().cols
 	-- wezterm.log_info("midwidth: " .. mid_width)
-	local max_left = (tab_width - mid_width) / 2
+	-- the tabs start right after the left status, so the padding has to
+	-- subtract what the left status itself already takes up
+	local left_text = pretty_host .. " " .. workspace
+	local left_width = wezterm.column_width(left_text) + wezterm.column_width(RIGHT_SEPARATOR)
+	local max_left = math.floor((tab_width - mid_width) / 2) - left_width
 	max_left = math.max(0, max_left)
 
 
 	local left_cells = {
 		{ Background = { AnsiColor = status_color } },
 		{ Foreground = { Color = scheme.background } },
-		{ Text = pretty_host .. " " .. workspace },
+		{ Text = left_text },
 		{ Background = { Color = scheme.background } },
 		{ Foreground = { AnsiColor = status_color } },
 		{ Text = RIGHT_SEPARATOR },
-		{ Text = wezterm.pad_left(" ", max_left) },
+		{ Text = string.rep(" ", max_left) },
 	}
 
 	window:set_left_status(wezterm.format(left_cells))
@@ -452,6 +453,9 @@ table.insert(config.hyperlink_rules, {
 local ok, mod = pcall(require, "internal")
 if ok then
 	config = mod.clickable_testbed(config)
+	if mod.ssh_domains then
+		config = mod.ssh_domains(config)
+	end
 end
 
 wezterm.on("ActivatePaneDirection-right", function(window, pane)
