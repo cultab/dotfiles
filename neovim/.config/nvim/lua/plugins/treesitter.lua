@@ -33,6 +33,11 @@ return {
 				"gitattributes",
 				"csv",
 			})
+			-- the main branch doesn't enable highlighting, start it for any filetype with a parser
+			vim.api.nvim_create_autocmd('FileType', {
+				group = vim.api.nvim_create_augroup('treesitterStart', {}),
+				callback = function(ev) pcall(vim.treesitter.start, ev.buf) end,
+			})
 			-- require('nvim-treesitter.configs').setup {
 			-- 	-- ensure_installed = "all", -- one of "all"  or a list of languages
 			-- 	auto_install = true,
