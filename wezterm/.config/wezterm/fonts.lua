@@ -12,8 +12,8 @@ local fonts = {
 
 M.set_font = function(config, name)
 	if name:find("Iosevka") then
-		config.font_size = 12
-		config.line_height = 1.2
+		config.font_size = 11
+		config.line_height = 1.1
 		SPACE = " "
 
 		-- The default rules reach for Iosevka's Thin faces for dim text; Light is
