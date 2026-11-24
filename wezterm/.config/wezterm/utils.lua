@@ -91,27 +91,13 @@ M.get_tab_name = function(tab)
 	return M.get_prog(pane) or "shell"
 end
 
-local vi_patterns = {
-	"^n?vim",
-	"^git", -- from `git commit`
-	"^gc", -- also covers gca
-}
-
----Whether the pane runs something that handles Alt+hjkl itself (vim, or git
----opening an editor).
+---Whether the pane runs an nvim that handles Alt+hjkl itself. smart-splits.nvim
+---sets the IS_NVIM user var; an nvim without it (e.g. workvim on devpc) gets
+---plain wezterm pane navigation.
 ---@param pane PaneInformation|Pane
 ---@return boolean
 M.isViProcess = function(pane)
-	local prog = M.get_prog(pane)
-	if not prog then
-		return false
-	end
-	for _, ptrn in ipairs(vi_patterns) do
-		if prog:find(ptrn) ~= nil then
-			return true
-		end
-	end
-	return false
+	return M.get_user_vars(pane).IS_NVIM == "true"
 end
 
 ---returns wezterm's config dir, respecting XDG_CONFIG_HOME and falling back to HOME/.config (Linux/macOS) or %USERPROFILE%/.config (Windows)
