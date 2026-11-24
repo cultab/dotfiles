@@ -15,6 +15,7 @@ if wezterm.config_builder then
 end
 
 config.enable_kitty_graphics = true
+config.notification_handling = "SuppressFromFocusedWindow"
 config.window_close_confirmation = "NeverPrompt"
 
 config.color_scheme_dirs = { "~/.config/wezterm/colors" }
@@ -183,49 +184,29 @@ wezterm.on(
 	-- function(tab, tabs, panes, config, hover, max_width)
 	function(tab, _, _, _, hover, _)
 		local tab_name = utils.get_tab_name(tab)
+		local text = tab.tab_index + 1 .. ": " .. tab_name
 
 		local idx = (GHhash(tab_name) % #colors) + 1
 		local tab_color = colors[idx]
-		local format = {}
 		if tab.is_active then
-			format = {
+			return {
 				{ Background = { Color = scheme.background } },
 				{ Foreground = { AnsiColor = tab_color } },
 				{ Text = LEFT_SEPARATOR },
 				{ Foreground = { Color = scheme.background } },
 				{ Background = { AnsiColor = tab_color } },
-				{
-					Text = tab.tab_index + 1 .. ": " .. tab_name,
-				},
+				{ Text = text },
 				{ Background = { Color = scheme.background } },
 				{ Foreground = { AnsiColor = tab_color } },
 				{ Text = RIGHT_SEPARATOR },
 			}
-		elseif hover then
-			format = {
-				{ Background = { Color = scheme.background } },
-				{ Foreground = { AnsiColor = tab_color } },
-				{ Attribute = { Intensity = "Bold" } },
-				{ Attribute = { Italic = false } },
-				{ Text = " " },
-				{
-					Text = tab.tab_index + 1 .. ": " .. tab_name,
-				},
-				{ Text = " " },
-			}
-		else
-			format = {
-				{ Background = { Color = scheme.background } },
-				{ Foreground = { AnsiColor = tab_color } },
-				{ Text = " " },
-				{
-					Text = tab.tab_index + 1 .. ": " .. tab_name,
-				},
-				{ Text = " " },
-			}
 		end
-
-		return format
+		return {
+			{ Background = { Color = scheme.background } },
+			{ Foreground = { AnsiColor = tab_color } },
+			{ Attribute = { Intensity = hover and "Bold" or "Normal" } },
+			{ Text = " " .. text .. " " },
+		}
 	end
 )
 

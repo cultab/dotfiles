@@ -1,76 +1,28 @@
 local wezterm = require("wezterm") ---@type Wezterm
 local act = wezterm.action
-local mux = wezterm.mux
 
-M = {}
+local M = {}
 
--- Equivalent to POSIX basename(3)
--- Given "/foo/bar" returns "bar"
--- Given "c:\\foo\\bar" returns "bar"
----@param s string
----@return string
-function M.basename(s)
-	return (string.gsub(s, "(.*[/\\])(.*)", "%2"))
-end
-
----Reads user vars from either a PaneInformation snapshot (has the `user_vars`
----field) or a live Pane object (has the `get_user_vars()` method).
----@param pane PaneInformation|Pane
----@return table<string, string>
-M.get_user_vars = function(pane)
-	if pane.user_vars ~= nil then
-		return pane.user_vars
-	elseif pane.get_user_vars ~= nil then
-		return pane:get_user_vars()
+---WezTerm passes both data snapshots (PaneInformation/TabInformation, where
+---values are fields) and live objects (Pane/MuxTab, where they are methods).
+---Reads `field` from the snapshot, or calls `method` on the live object.
+---@return any
+local function read(obj, field, method)
+	local v = obj[field]
+	if v ~= nil and type(v) ~= "function" then
+		return v
 	end
-	return {}
-end
-
----Reads the title from either a PaneInformation snapshot (has the `title` field)
----or a live Pane object (has the `get_title()` method). This is the same title
----the left status bar shows.
----@param pane PaneInformation|Pane
----@return string?
-M.get_pane_title = function(pane)
-	if pane.title ~= nil then
-		return pane.title
-	elseif pane.get_title ~= nil then
-		return pane:get_title()
+	local m = obj[method]
+	if m ~= nil then
+		return m(obj)
 	end
 	return nil
 end
 
----Resolves a display name for a tab: an explicit tab title if set, otherwise the
----basename of the active pane's foreground process, falling back to WEZTERM_PROG.
----@param tab TabInformation | MuxTab
----@return string
-M.get_tab_name = function(tab)
-	-- TabInformation carries `tab_title` as a field; MuxTab only has get_title()
-	local title = tab.tab_title
-	if title == nil and tab.get_title ~= nil then
-		title = tab:get_title()
-	end
-	if title and #title > 0 then
-		return title
-	end
-
-	-- https://wezterm.org/config/lua/PaneInformation.html
-	local pane_info
-	pane_info = tab.active_pane
-	if type(pane_info) == "function" then
-		pane_info = tab:active_pane()
-	end
-	-- if not pane_info then
-	-- 	return "N/A"
-	-- end
-
-	-- current_working_dir is nil if I pull up the Debug Overlay for example
-	-- if pane_info.current_working_dir == nil then
-	-- 	-- assume the process is also nil
-	-- 	return "N/A"
-	-- end
-
-	return M.get_proc_name(pane_info)
+---@param pane PaneInformation|Pane
+---@return table<string, string>
+M.get_user_vars = function(pane)
+	return read(pane, "user_vars", "get_user_vars") or {}
 end
 
 ---Strips `--listen <socket>` out of a command string. nvim is launched with one
@@ -108,42 +60,54 @@ function M.shorten_path(s)
 	return prefix .. table.concat(parts, "/")
 end
 
+---argv[0] of the command the shell is running, from the WEZTERM_PROG user var.
+---Returns nil when sitting at the prompt (var empty or unset).
 ---@param pane PaneInformation|Pane
----@return string
-M.get_proc_name = function(pane)
-	local name = "" 
-	-- local name = M.get_user_vars(pane)["WEZTERM_PROG"]
-
-	if not name then
-		return "..."
+---@return string?
+M.get_prog = function(pane)
+	local prog = M.get_user_vars(pane)["WEZTERM_PROG"]
+	if not prog or prog == "" then
+		return nil
 	end
-	if name == "" then
-		-- sitting at the prompt: the pane title is more useful than "shell",
-		-- but it is shell-set so it can be arbitrarily long
-		local title = M.get_pane_title(pane)
-		if title and #title > 0 then
-			return wezterm.truncate_right(M.shorten_path(strip_listen_socket(title)), 40)
-		end
-		return "shell"
-	end
-
-	-- get argv[0] only
-	return (string.gsub(name, " .*", ""))
+	return (prog:gsub("^%s*(%S+).*", "%1"))
 end
 
-M.isViProcess = function(pane, _)
-	-- HACK: workaround for workvim not having Navigator.nvim
-	if true then
+---Display name for a tab, first non-empty of: the explicit tab title, the
+---active pane's title (set by the shell or by the running program, e.g.
+---claude's session name; shortened and truncated), argv[0] of the running
+---command, "shell".
+---@param tab TabInformation|MuxTab
+---@return string
+M.get_tab_name = function(tab)
+	local tab_title = read(tab, "tab_title", "get_title")
+	if tab_title and #tab_title > 0 then
+		return tab_title
+	end
+	local pane = read(tab, "active_pane", "active_pane")
+	local title = read(pane, "title", "get_title")
+	if title and #title > 0 then
+		return wezterm.truncate_right(M.shorten_path(strip_listen_socket(title)), 40)
+	end
+	return M.get_prog(pane) or "shell"
+end
+
+local vi_patterns = {
+	"^n?vim",
+	"^git", -- from `git commit`
+	"^gc", -- also covers gca
+}
+
+---Whether the pane runs something that handles Alt+hjkl itself (vim, or git
+---opening an editor).
+---@param pane PaneInformation|Pane
+---@return boolean
+M.isViProcess = function(pane)
+	local prog = M.get_prog(pane)
+	if not prog then
 		return false
 	end
-	local patterns = {
-		"n?vim",
-		"git", -- from `git commit`
-		"gc",
-		"gca",
-	}
-	for _, ptrn in ipairs(patterns) do
-		if M.get_proc_name(pane):find(ptrn) ~= nil then
+	for _, ptrn in ipairs(vi_patterns) do
+		if prog:find(ptrn) ~= nil then
 			return true
 		end
 	end
@@ -176,7 +140,7 @@ function M.get_config_dir()
 end
 
 M.conditionalActivatePane = function(window, pane, pane_direction, vim_direction)
-	if M.isViProcess(pane, window) then
+	if M.isViProcess(pane) then
 		window:perform_action(
 			-- This should match the keybinds you set in Neovim.
 			act.SendKey({ key = vim_direction, mods = "ALT" }),
