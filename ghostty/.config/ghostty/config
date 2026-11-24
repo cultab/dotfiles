@@ -56,7 +56,7 @@ window-theme = ghostty
 # theme = Catppuccin Mocha
 config-file = ?auto/theme.ghostty
 
-command = /home/linuxbrew/.linuxbrew/bin/zsh -l
+# command = /home/linuxbrew/.linuxbrew/bin/zsh -l
 shell-integration = zsh
 notify-on-command-finish = unfocused
 notify-on-command-finish-action = notify
