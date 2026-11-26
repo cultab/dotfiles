@@ -28,6 +28,7 @@ local hostname = wezterm.hostname()
 ---@field icon string
 ---@field config table?
 ---@field font string?
+---@field color string?
 
 ---@type table<string, host>
 local hosts = {
@@ -38,6 +39,7 @@ local hosts = {
 			default_prog = { "/home/linuxbrew/.linuxbrew/bin/zsh", "-l" },
 		},
 		font = "Iosevka Term",
+		color = "Teal",
 	},
 	winbox = {
 		name = "winbox",
@@ -54,10 +56,12 @@ local hosts = {
 			scrollback_lines = 10000,
 		},
 		font = "Iosevka Term",
+		color = "Blue",
 	},
 	["bakatsandr1.bts.ion.nokia.net"] = {
 		name = "devpc",
 		icon = wezterm.nerdfonts.linux_ubuntu,
+		color = "Green",
 	},
 }
 
@@ -154,12 +158,6 @@ config.colors = {
 -- "Black", "White"  "Silver" }
 local colors =
 	{ "Maroon", "Green", "Olive", "Navy", "Purple", "Teal", "Red", "Lime", "Yellow", "Blue", "Fuchsia", "Aqua" }
-local force_colors = {
-	default = "Yellow",
-	abyss = "Teal",
-	laptop = "Blue",
-	devpc = "Maroon",
-}
 -- local colors = { "Maroon", "Green", "Olive", "Navy", "Purple", "Teal", "Red", "Lime", "Yellow", "Blue", "Fuchsia", "Aqua" }
 
 local GHhash = function(str)
@@ -223,7 +221,7 @@ wezterm.on("update-status", function(window, pane)
 	local host_icon = hosts[h].icon
 	local host_name = hosts[h].name
 
-	local status_color = force_colors[host_name] or force_colors.default
+	local status_color = hosts[h].color or "Yellow"
 
 	local pretty_host = " " .. host_icon .. SPACE
 	local workspace = window:mux_window():get_workspace()
