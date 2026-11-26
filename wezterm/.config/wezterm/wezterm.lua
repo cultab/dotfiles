@@ -173,7 +173,6 @@ local GHhash = function(str)
 		h = ((h << 5) + h) + string.byte(c)
 	end
 
-	-- wezterm.log_info("str: '" .. str .. "' hash: " .. h)
 	return h
 end
 
@@ -236,10 +235,7 @@ wezterm.on("update-status", function(window, pane)
 		mid_width = mid_width + wezterm.column_width(idx .. ": " .. tab_name) + 2
 	end
 
-	-- wezterm.log_info("a: ", wezterm.column_width(pretty_host))
-	-- wezterm.log_info("b: ", wezterm.column_width(workspace))
 	local tab_width = window:active_tab():get_size().cols
-	-- wezterm.log_info("midwidth: " .. mid_width)
 	-- the tabs start right after the left status, so the padding has to
 	-- subtract what the left status itself already takes up
 	local left_text = pretty_host .. " " .. workspace
@@ -281,8 +277,6 @@ wezterm.on("update-status", function(window, pane)
 		local secs = meta.since_last_response_ms / 1000.0
 		tardy = string.format("%5.1fs⏳", secs)
 	end
-	-- wezterm.log_info("scheme bg" .. scheme.background)
-	-- wezterm.log_info("status" .. status_color)
 	local right_status = {
 		{ Background = { Color = scheme.background } },
 		{ Foreground = { AnsiColor = status_color } },
