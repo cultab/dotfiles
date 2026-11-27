@@ -370,6 +370,7 @@ config.keys = {
 	{ key = "v", mods = "CTRL|SHIFT", action = act.PasteFrom("Clipboard") },
 	{ key = "u", mods = "ALT", action = act.ScrollToPrompt(-1) },
 	{ key = "d", mods = "ALT", action = act.ScrollToPrompt(1) },
+	{ key = "w", mods = "CTRL|SHIFT", action = act.SendString("\x1b[119;6u") },
 }
 
 for i = 1, 10 do
