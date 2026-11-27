@@ -145,6 +145,7 @@ if command -v bat >/dev/null 2>&1; then
 fi
 
 alias avante='NVIM_APPNAME=nvim-avante nvim -c "lua vim.defer_fn(function() require(\"avante.api\").zen_mode() end, 100)"'
+alias claude='claude --permission-mode auto --model opus'
 #alias mpiall="mpirun --use-hwthread-cpus"
 #alias mpirf="mpirun --oversubscribe"
 

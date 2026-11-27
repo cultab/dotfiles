@@ -36,8 +36,13 @@ setopt noextendedglob
 setopt globdots # complete (dot).files
 bindkey -e
 
-# remove / from wordchars so backwards word delete works nicely on paths
-WORDCHARS=${WORDCHARS/\/}
+# remove / and - from wordchars so backwards word delete works nicely on paths and flags
+WORDCHARS=${WORDCHARS//[\/-]}
+# Ctrl+Shift+W (sent as CSI-u by wezterm): delete back to whitespace
+autoload -Uz backward-kill-word-match
+zle -N backward-kill-space-word backward-kill-word-match
+zstyle ':zle:backward-kill-space-word' word-style whitespace
+bindkey '^[[119;6u' backward-kill-space-word
 # HACK: fzf and carapace have a bad interaction, causing spaces to be added after path completions, see: https://github.com/Aloxaf/fzf-tab/issues/503
 ZLE_REMOVE_SUFFIX_CHARS=$' \t\n;&|/'
 if [ -d /usr/share/doc/fzf/ ]; then
