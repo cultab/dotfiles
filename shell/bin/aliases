@@ -63,6 +63,7 @@ alias gca='git commit --amend'
 alias gcane='git commit --amend --no-edit'
 alias gds='git diff --staged'
 alias gdh='git diff HEAD'
+alias gdp='git diff "HEAD~1"'
 alias gri='git rebase --interactive'
 alias grc='git rebase --continue'
 
