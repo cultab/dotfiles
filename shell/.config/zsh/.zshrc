@@ -21,7 +21,7 @@ HISTORY_IGNORE='(cd|ls *|ls|q|bg|fg|history *|history|clear|exec zsh|gs)'
 
 setopt INTERACTIVE_COMMENTS      # Use '#' for comments, even in interactive mode
 setopt BANG_HIST                 # Treat the '!' character specially during expansion.
-# setopt EXTENDED_HISTORY        # Write the history file in the ":start:elapsed;command" format.
+setopt EXTENDED_HISTORY          # Write the history file in the ":start:elapsed;command" format. BUG: needed for SHARE_HISTORY
 # setopt INC_APPEND_HISTORY        # Write to the history file immediately, not when the shell exits.
 setopt SHARE_HISTORY             # Share history between all sessions.
 setopt HIST_IGNORE_DUPS          # Don't record an entry that was just recorded again.
